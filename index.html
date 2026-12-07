@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06111f">
+<title>J.A.R.V.I.S. — Voz</title>
+<style>
+:root{--bg:#050d18;--cyan:#4bdcff;--muted:#83a9bd;--line:rgba(75,220,255,.25);--panel:rgba(8,28,48,.8)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,rgba(0,124,190,.2),transparent 40%),linear-gradient(rgba(38,152,200,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(38,152,200,.05) 1px,transparent 1px),var(--bg);background-size:auto,32px 32px,32px 32px,auto;color:#e7f8ff;font-family:Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 18px 35px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;display:flex;justify-content:space-between}.brand{color:var(--cyan);letter-spacing:.2em;font-weight:bold}.sub,.muted{color:var(--muted);font-size:10px;letter-spacing:.12em;margin-top:5px}
+.status{color:#61efbd;font-size:10px}
+h1{text-align:center;font-size:22px;letter-spacing:.16em;font-weight:300;margin:26px 0 5px;color:var(--cyan)}
+.core{width:190px;height:190px;margin:24px auto;border-radius:50%;border:1px solid var(--cyan);display:grid;place-items:center;position:relative;background:radial-gradient(circle,rgba(43,201,255,.24),rgba(4,19,34,.9) 70%);box-shadow:0 0 30px rgba(0,183,255,.2),inset 0 0 25px rgba(0,183,255,.2)}
+.core:before,.core:after{content:"";position:absolute;inset:12px;border:1px dashed rgba(75,220,255,.45);border-radius:50%;animation:spin 18s linear infinite}.core:after{inset:28px;animation-direction:reverse;animation-duration:12s}
+.core span{font-size:12px;letter-spacing:.2em;color:var(--cyan);z-index:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+button{width:100%;padding:16px;border:1px solid rgba(75,220,255,.55);border-radius:8px;background:linear-gradient(100deg,rgba(11,83,120,.6),rgba(7,35,59,.9));color:white;font-weight:bold;letter-spacing:.12em;font-size:12px;margin:7px 0;cursor:pointer}
+button:disabled{opacity:.45}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:14px;margin-top:12px}
+.label{font-size:9px;letter-spacing:.15em;color:var(--muted);margin-bottom:8px}
+#heard,#reply{font-size:14px;line-height:1.55;min-height:24px;overflow-wrap:anywhere}
+input{width:100%;padding:13px;border-radius:7px;border:1px solid var(--line);background:#071a2b;color:white;font-size:15px;margin-top:8px}
+.note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="brand">J.A.R.V.I.S.</div><div class="sub">VOICE INTERFACE // BUILD 0.3</div></div><div class="status" id="status">● STANDBY</div></header>
+<h1>VOICE COMMUNICATION</h1>
+<div class="core"><span id="coreText">STANDBY</span></div>
+<button id="listen">ATIVAR MICROFONE</button>
+<div class="panel"><div class="label">COMANDO RECONHECIDO</div><div id="heard">Aguardando sua voz, senhor.</div></div>
+<div class="panel"><div class="label">RESPOSTA DO J.A.R.V.I.S.</div><div id="reply">Canal de comunicação preparado. A inteligência artificial ainda não está conectada.</div></div>
+<div class="panel">
+<div class="label">TESTE POR TEXTO</div>
+<input id="typed" placeholder="Digite uma frase para testar a voz" maxlength="220">
+<button id="speak">LER TEXTO EM VOZ ALTA</button>
+</div>
+<div class="note">Este protótipo usa recursos de voz do navegador e do Android. O reconhecimento depende do suporte do Chrome, da conexão e das permissões. A voz masculina é uma preferência: a disponibilidade depende das vozes instaladas no aparelho. Nenhuma fala é enviada a um modelo de IA nesta etapa.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const synth=window.speechSynthesis;
+function chooseVoice(){
+ const voices=synth?synth.getVoices():[];
+ const pt=voices.filter(v=>v.lang.toLowerCase().startsWith('pt'));
+ return pt.find(v=>/male|mascul|daniel|antonio|ricardo/i.test(v.name))||pt[0]||null;
+}
+function speak(text){
+ if(!synth){$('reply').textContent='A síntese de voz não está disponível neste navegador.';return;}
+ synth.cancel();
+ const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.rate=.94;u.pitch=.88;
+ const v=chooseVoice();if(v)u.voice=v;
+ synth.speak(u);
+}
+$('speak').onclick=()=>{
+ const text=$('typed').value.trim();
+ if(!text){$('reply').textContent='Digite uma frase primeiro, senhor.';return;}
+ $('reply').textContent='Reproduzindo a frase de teste: '+text;
+ speak(text);
+};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){
+ $('listen').disabled=true;$('listen').textContent='RECONHECIMENTO INDISPONÍVEL';
+ $('status').textContent='● VOZ LIMITADA';
+ $('heard').textContent='Este navegador não disponibilizou reconhecimento de voz. Use o teste por texto para verificar a fala.';
+}else{
+ const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;rec.maxAlternatives=1;
+ $('listen').onclick=()=>{
+   try{$('status').textContent='● OUVINDO';$('coreText').textContent='LISTENING';$('listen').disabled=true;rec.start();}
+   catch(e){$('status').textContent='● ERRO';$('heard').textContent='Não foi possível iniciar o microfone. Verifique a permissão e tente novamente.';$('listen').disabled=false;}
+ };
+ rec.onresult=e=>{
+   const text=e.results[0][0].transcript;
+   $('heard').textContent=text;
+   const reply='Comando recebido, senhor. Ainda estou em fase de configuração. A conexão com meu núcleo de inteligência será adicionada na próxima etapa.';
+   $('reply').textContent=reply;speak(reply);
+ };
+ rec.onerror=e=>{
+   $('heard').textContent='Falha no reconhecimento: '+e.error+'. Verifique a permissão do microfone e a conexão.';
+ };
+ rec.onend=()=>{
+   $('status').textContent='● STANDBY';$('coreText').textContent='STANDBY';$('listen').disabled=false;
+ };
+}
+if(synth)synth.onvoiceschanged=()=>chooseVoice();
+</script>
+</body>
+</html>
